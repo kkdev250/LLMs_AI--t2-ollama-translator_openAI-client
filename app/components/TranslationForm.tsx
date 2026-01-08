@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import Spinner from "./Spinner";
 
 const SUPPORTED_LANGUAGES = [
@@ -22,26 +22,6 @@ export default function TranslationForm() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [streaming, setStreaming] = useState(true);
-  const [models, setModels] = useState<string[]>([]);
-  const [selectedModel, setSelectedModel] = useState<string>("");
-
-  useEffect(() => {
-    async function fetchModels() {
-      try {
-        const res = await fetch("/api/models");
-        const data = await res.json();
-        if (data.models && data.models.length > 0) {
-          setModels(data.models.map((m: { name: string }) => m.name));
-          setSelectedModel(data.models[0].name);
-        }
-      } catch {
-        console.error("Failed to fetch models, using default one.");
-        setModels(["gemma3:1b-it-qat"]);
-        setSelectedModel("gemma3:1b-it-qat");
-      }
-    }
-    fetchModels();
-  }, []);
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -61,7 +41,7 @@ export default function TranslationForm() {
         const res = await fetch("/api/translate-stream", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ text, targetLanguage: languageToUse, model: selectedModel }),
+          body: JSON.stringify({ text, targetLanguage: languageToUse }),
           signal: abortController.signal,
         });
         if (!res.body) throw new Error("No response body");
@@ -85,7 +65,7 @@ export default function TranslationForm() {
         const res = await fetch("/api/translate", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ text, targetLanguage: languageToUse, model: selectedModel }),
+          body: JSON.stringify({ text, targetLanguage: languageToUse }),
           signal: abortController.signal,
         });
         if (!res.ok) throw new Error("Translation failed");
@@ -122,18 +102,6 @@ export default function TranslationForm() {
         required
         rows={10}
       />
-      <label className="font-medium">Model:</label>
-      <select
-        className="border rounded p-2"
-        value={selectedModel}
-        onChange={e => setSelectedModel(e.target.value)}
-        required
-      >
-        {models.map(model => (
-          <option key={model} value={model}>{model}</option>
-        ))}
-      </select>
-
       <label className="font-medium">Target language:</label>
       <select
         className="border rounded p-2"

@@ -2,8 +2,8 @@ import { NextRequest } from "next/server";
 import { translateTextStream } from "@/app/actions/ollamaActions";
 
 export async function POST(req: NextRequest) {
-  const { text, targetLanguage, model } = await req.json();
-  const stream = translateTextStream({ text, targetLanguage, model });
+  const { text, targetLanguage } = await req.json();
+  const stream = translateTextStream({ text, targetLanguage });
 
   const encoder = new TextEncoder();
   const readable = new ReadableStream({

@@ -1,45 +1,39 @@
 "use server";
 
-import ollama from "ollama";
+import OpenAI from 'openai';
 
-export async function translateText({ text, targetLanguage, model }: { text: string; targetLanguage: string; model: string }) {
-  const prompt = `Translate to ${targetLanguage}, return only translated text. If there are several options choose only one you recommend. Do not embrace the translated text with quotation marks. The sentence to translate is:\n"${text}"`
-  const response = await ollama.generate({
+const token = 'ollama';
+const endpoint = 'http://localhost:11434/v1';
+const model = 'gemma3:1b-it-qat';
+const client = new OpenAI({ baseURL: endpoint, apiKey: token });
+
+export async function translateText({ text, targetLanguage }: { text: string; targetLanguage: string; }) {
+  const instructions = `You are a translation engine. Translate the given text to ${targetLanguage}. Return only the translated text without any additional commentary or formatting.`
+  const response = await client.responses.create({
     model,
-    prompt,
-    stream: false,
+    instructions,
+    input: text,
   });
-  return response.response;
+  // console.log('Full response: ', response);
+  console.log('usage:', response.usage);
+  return response.output_text;
 }
 
-export async function* translateTextStream({ text, targetLanguage, model }: { text: string; targetLanguage: string; model: string }) {
-  const instruction = `You are a translation engine. Translate the given text to ${targetLanguage}. Return only the translated text without any additional commentary or formatting.`
-  const stream = await ollama.chat({
+export async function* translateTextStream({ text, targetLanguage }: { text: string; targetLanguage: string; }) {
+  const instructions = `You are a translation engine. Translate the given text to ${targetLanguage}. Return only the translated text without any additional commentary or formatting.`
+  const stream = await client.responses.create({
     model,
-    messages: [
-      { role: "system", content: instruction },
-      { role: "user", content: text }
-    ],
-    options: {
-      temperature: 0.2,
-    },
+    instructions,
+    input: text,
     stream: true,
   });
   for await (const part of stream) {
-    yield part.message.content;
+    // console.log('Part received: ', part);
+    if (part.type === 'response.output_text.delta') {
+      yield part.delta;
+    }
+    if (part.type === 'response.completed') {
+      console.log('usage:', part.response.usage);
+    }
   }
 }
-
-export async function getAvailableModels() {
-  const result = await ollama.list();
-  return result.models;
-}
-
-// export async function getAvailableModels() {
-//   const res = await fetch("http://localhost:11434/api/tags");
-//   if (!res.ok) {
-//     throw new Error("Failed to fetch models");
-//   }
-//   const data = await res.json();
-//   return data.models;
-// }
